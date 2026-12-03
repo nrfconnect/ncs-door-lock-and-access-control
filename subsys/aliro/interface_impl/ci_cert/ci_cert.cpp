@@ -20,8 +20,6 @@ extern "C" {
 #include <mbedtls/x509_crt.h>
 #include <zephyr/logging/log.h>
 
-#include <algorithm>
-
 LOG_MODULE_REGISTER(interface_ci_cert, CONFIG_DOOR_LOCK_ALIRO_INTERFACE_IMPL_CI_CERT_LOG_LEVEL);
 
 #endif // CONFIG_DOOR_LOCK_ALIRO_INTERFACE_IMPL_CI_CERT_VALIDATION
@@ -143,11 +141,14 @@ AliroError Validate(const ConstData &certificate, CryptoTypes::PublicKey &public
 	error = VerifyCertificate(crt);
 	VerifyOrExit(error == ALIRO_NO_ERROR, LOG_ERR("Failed to verify certificate"));
 
-	VerifyOrExit(crt.pk.MBEDTLS_PRIVATE(pub_raw_len) == CryptoTypes::kEccP256PublicKeyLength,
-		     error = ALIRO_INVALID_DATA_FORMAT;
-		     LOG_ERR("Invalid public key length"));
+	{
+		size_t publicKeyLength{};
 
-	std::copy_n(crt.pk.MBEDTLS_PRIVATE(pub_raw), crt.pk.MBEDTLS_PRIVATE(pub_raw_len), publicKey.data());
+		result = mbedtls_pk_write_pubkey_psa(&crt.pk, publicKey.data(), publicKey.size(), &publicKeyLength);
+		VerifyOrExit(result == 0, error = ALIRO_INVALID_DATA_FORMAT; LOG_ERR("Failed to extract public key"));
+		VerifyOrExit(publicKeyLength == CryptoTypes::kEccP256PublicKeyLength, error = ALIRO_INVALID_DATA_FORMAT;
+			     LOG_ERR("Invalid public key length"));
+	}
 
 	{
 		const auto validFrom = Time(crt.valid_from.year, crt.valid_from.mon, crt.valid_from.day,
