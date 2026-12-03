@@ -21,6 +21,7 @@ config DOOR_LOCK_ALIRO_INTERFACE_IMPL_CI_CERT_VALIDATION
 	bool "Credential Issuer certificate validation"
 	select MBEDTLS
 	select MBEDTLS_X509_LIBRARY
+	select MBEDTLS_PK_WRITE_C
 	help
 	  When enabled, Credential Issuer certificates are validated.
 	  When disabled, Validate() returns ALIRO_ERROR_NOT_IMPLEMENTED.
