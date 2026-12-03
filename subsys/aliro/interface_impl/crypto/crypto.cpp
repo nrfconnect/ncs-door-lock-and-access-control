@@ -11,10 +11,12 @@
 #include <doorlock/utils/utils.h>
 #include <reader_storage/reader.h>
 
+#include <mbedtls/platform_util.h>
 #include <psa/crypto.h>
 #include <zephyr/logging/log.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 
 LOG_MODULE_REGISTER(crypto_psa, CONFIG_DOOR_LOCK_ALIRO_INTERFACE_IMPL_CRYPTO_LOG_LEVEL);
@@ -59,52 +61,98 @@ psa_key_attributes_t GetEphemeralKeyAttributes()
 	return attributes;
 }
 
-psa_key_attributes_t GetRawKeyAttributes(size_t outputKeyLength)
+bool IsValidDerivedKeyOutput(const DerivedKeyOutput &output)
 {
-	psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
-
-	psa_set_key_type(&attributes, PSA_KEY_TYPE_DERIVE);
-	psa_set_key_algorithm(&attributes, PSA_ALG_HKDF(PSA_ALG_SHA_256));
-	psa_set_key_bits(&attributes, PSA_BYTES_TO_BITS(outputKeyLength));
-	psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_EXPORT);
-
-	return attributes;
+	switch (output.mType) {
+	case DerivedKeyType::Skip:
+		return output.mLength > 0;
+	case DerivedKeyType::Encryption:
+	case DerivedKeyType::Derivation:
+		return output.mKeyId != nullptr && output.mLength == CryptoTypes::kSymmetricKeyLength;
+	case DerivedKeyType::Raw:
+		return output.mBuffer != nullptr && output.mLength > 0;
+	default:
+		return false;
+	}
 }
 
-AliroError DeriveKey(CryptoTypes::KeyId inputKeyId, const uint8_t *info, size_t infoLength, const uint8_t *salt,
-		     size_t saltLength, const psa_key_attributes_t &attributes, CryptoTypes::KeyId &outputKeyId)
+psa_status_t SetupKeyDerivation(psa_key_derivation_operation_t &operation, CryptoTypes::KeyId inputKeyId,
+				const uint8_t *info, size_t infoLength, const uint8_t *salt, size_t saltLength)
 {
-	psa_key_derivation_operation_t operation = PSA_KEY_DERIVATION_OPERATION_INIT;
-
 	// Set derivation algorithm.
 	psa_status_t status = psa_key_derivation_setup(&operation, PSA_ALG_HKDF(PSA_ALG_SHA_256));
-	VerifyOrExit(status == PSA_SUCCESS, LOG_WRN("Cannot setup key derivation [Error: %d]", status));
+	VerifyOrReturnValue(status == PSA_SUCCESS, status, LOG_WRN("Cannot setup key derivation [Error: %d]", status));
 
 	// Set salt for the operation.
 	status = psa_key_derivation_input_bytes(&operation, PSA_KEY_DERIVATION_INPUT_SALT, salt, saltLength);
-	VerifyOrExit(status == PSA_SUCCESS, LOG_WRN("Cannot import salt [Error: %d]", status));
+	VerifyOrReturnValue(status == PSA_SUCCESS, status, LOG_WRN("Cannot import salt [Error: %d]", status));
 
 	// Set a key for the operation.
 	status = psa_key_derivation_input_key(&operation, PSA_KEY_DERIVATION_INPUT_SECRET, inputKeyId);
-	VerifyOrExit(status == PSA_SUCCESS, LOG_WRN("Cannot set input key id [Error: %d]", status));
+	VerifyOrReturnValue(status == PSA_SUCCESS, status, LOG_WRN("Cannot set input key id [Error: %d]", status));
 
 	// Set an additional info for the operation.
 	status = psa_key_derivation_input_bytes(&operation, PSA_KEY_DERIVATION_INPUT_INFO, info, infoLength);
-	VerifyOrExit(status == PSA_SUCCESS, LOG_WRN("Cannot import info [Error: %d]", status));
+	VerifyOrReturnValue(status == PSA_SUCCESS, status, LOG_WRN("Cannot import info [Error: %d]", status));
 
-	status = psa_key_derivation_output_key(&attributes, &operation, &outputKeyId);
-	VerifyOrExit(status == PSA_SUCCESS, LOG_WRN("Cannot output derived key [Error: %d]", status));
+	return PSA_SUCCESS;
+}
 
-exit:
-	/* From PSA API spec: Key derivation does not finish in the same way as other multi-part
-	 * operations. Call psa_key_derivation_abort() to release the key derivation operation
-	 * memory when the object is no longer required. */
-	const psa_status_t abortStatus = psa_key_derivation_abort(&operation);
+psa_status_t SkipDerivedBytes(psa_key_derivation_operation_t &operation, size_t length)
+{
+	std::array<uint8_t, CryptoTypes::kSymmetricKeyLength> discarded;
+	psa_status_t status{ PSA_SUCCESS };
 
-	VerifyOrReturnValue(abortStatus == PSA_SUCCESS, ALIRO_ERROR_INTERNAL,
-			    LOG_WRN("Key derivation abort failed [Error: %d]", abortStatus));
+	while (length > 0 && status == PSA_SUCCESS) {
+		const size_t chunkLength = std::min(length, discarded.size());
+		status = psa_key_derivation_output_bytes(&operation, discarded.data(), chunkLength);
+		length -= chunkLength;
+	}
 
-	return (status == PSA_SUCCESS) ? ALIRO_NO_ERROR : ALIRO_ERROR_INTERNAL;
+	mbedtls_platform_zeroize(discarded.data(), discarded.size());
+
+	return status;
+}
+
+psa_status_t OutputDerivedKey(psa_key_derivation_operation_t &operation, DerivedKeyOutput &output)
+{
+	switch (output.mType) {
+	case DerivedKeyType::Skip:
+		return SkipDerivedBytes(operation, output.mLength);
+	case DerivedKeyType::Encryption: {
+		const auto attributes = GetSymmetricKeyAttributes();
+		return psa_key_derivation_output_key(&attributes, &operation, output.mKeyId);
+	}
+	case DerivedKeyType::Derivation: {
+		const auto attributes = GetSharedKeyAttributes();
+		return psa_key_derivation_output_key(&attributes, &operation, output.mKeyId);
+	}
+	case DerivedKeyType::Raw:
+		return psa_key_derivation_output_bytes(&operation, output.mBuffer, output.mLength);
+	default:
+		return PSA_ERROR_INVALID_ARGUMENT;
+	}
+}
+
+void ClearDerivedKeyOutputs(DerivedKeyOutput *outputs, size_t outputsCount, size_t createdKeysCount)
+{
+	for (size_t i = 0; i < outputsCount; i++) {
+		auto &output = outputs[i];
+
+		switch (output.mType) {
+		case DerivedKeyType::Encryption:
+		case DerivedKeyType::Derivation:
+			if (i < createdKeysCount) {
+				DoorLock::CryptoUtils::DestroyKey(*output.mKeyId);
+			}
+			break;
+		case DerivedKeyType::Raw:
+			mbedtls_platform_zeroize(output.mBuffer, output.mLength);
+			break;
+		default:
+			break;
+		}
+	}
 }
 
 } // namespace
@@ -214,39 +262,44 @@ AliroError RawKeyAgreement(CryptoTypes::KeyId keyId, const CryptoTypes::PublicKe
 	return ALIRO_NO_ERROR;
 }
 
-AliroError DeriveSharedKey(CryptoTypes::KeyId keyId, const uint8_t *info, size_t infoLength, const uint8_t *salt,
-			   size_t saltLength, CryptoTypes::KeyId &outputKeyId)
+AliroError DeriveKeys(CryptoTypes::KeyId keyId, const uint8_t *info, size_t infoLength, const uint8_t *salt,
+		      size_t saltLength, DerivedKeyOutput *outputs, size_t outputsCount)
 {
-	const auto attributes = GetSharedKeyAttributes();
+	VerifyOrReturnValue(outputs && outputsCount > 0, ALIRO_INVALID_ARGUMENT, LOG_WRN("Invalid derived outputs"));
+	VerifyOrReturnValue(std::all_of(outputs, outputs + outputsCount, IsValidDerivedKeyOutput),
+			    ALIRO_INVALID_ARGUMENT, LOG_WRN("Invalid derived output"));
 
-	return DeriveKey(keyId, info, infoLength, salt, saltLength, attributes, outputKeyId);
-}
+	psa_key_derivation_operation_t operation = PSA_KEY_DERIVATION_OPERATION_INIT;
+	size_t outputIndex{ 0 };
 
-AliroError DeriveSymmetricKey(CryptoTypes::KeyId keyId, const uint8_t *info, size_t infoLength, const uint8_t *salt,
-			      size_t saltLength, CryptoTypes::KeyId &outputKeyId)
-{
-	const auto attributes = GetSymmetricKeyAttributes();
+	psa_status_t status = SetupKeyDerivation(operation, keyId, info, infoLength, salt, saltLength);
+	VerifyOrExit(status == PSA_SUCCESS);
 
-	return DeriveKey(keyId, info, infoLength, salt, saltLength, attributes, outputKeyId);
-}
-
-AliroError DeriveRawKey(CryptoTypes::KeyId keyId, const uint8_t *info, size_t infoLength, const uint8_t *salt,
-			size_t saltLength, uint8_t *outputKey, size_t outputKeyLength)
-{
-	VerifyOrReturnValue(outputKey && outputKeyLength > 0, ALIRO_INVALID_ARGUMENT, LOG_WRN("Invalid output key"));
-
-	const psa_key_attributes_t attributes = GetRawKeyAttributes(outputKeyLength);
-
-	CryptoTypes::KeyId derivedKeyId{};
-	AliroError status = DeriveKey(keyId, info, infoLength, salt, saltLength, attributes, derivedKeyId);
-	VerifyOrExit(status == ALIRO_NO_ERROR);
-
-	status = DoorLock::CryptoUtils::ExportKey(derivedKeyId, outputKey, outputKeyLength);
+	// Each output takes the next bytes of the derivation output stream.
+	for (; outputIndex < outputsCount; outputIndex++) {
+		status = OutputDerivedKey(operation, outputs[outputIndex]);
+		VerifyOrExit(status == PSA_SUCCESS,
+			     LOG_WRN("Cannot output derived key %zu [Error: %d]", outputIndex, status));
+	}
 
 exit:
-	DoorLock::CryptoUtils::DestroyKey(derivedKeyId);
+	/* From PSA API spec: Key derivation does not finish in the same way as other multi-part
+	 * operations. Call psa_key_derivation_abort() to release the key derivation operation
+	 * memory when the object is no longer required. */
+	const psa_status_t abortStatus = psa_key_derivation_abort(&operation);
 
-	return status;
+	if (status == PSA_SUCCESS && abortStatus != PSA_SUCCESS) {
+		LOG_WRN("Key derivation abort failed [Error: %d]", abortStatus);
+		status = abortStatus;
+	}
+
+	if (status != PSA_SUCCESS) {
+		// Keys were created by all outputs preceding outputIndex.
+		ClearDerivedKeyOutputs(outputs, outputsCount, outputIndex);
+		return ALIRO_ERROR_INTERNAL;
+	}
+
+	return ALIRO_NO_ERROR;
 }
 
 AliroError AeadEncrypt(CryptoTypes::KeyId keyId, const uint8_t *plainTxt, size_t plainTxtLength,

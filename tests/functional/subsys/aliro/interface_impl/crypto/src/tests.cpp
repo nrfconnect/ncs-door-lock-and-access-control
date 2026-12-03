@@ -6,6 +6,9 @@
 
 #include <zephyr/ztest.h>
 
+#include <algorithm>
+#include <array>
+
 #include <aliro/interface.h>
 
 #include <crypto_utils/crypto_utils.h>
@@ -274,23 +277,47 @@ ZTEST(interface_impl_crypto_tests, test_Interface_RawKeyAgreement)
 	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy ephemeral key pair");
 }
 
-ZTEST(interface_impl_crypto_tests, test_Interface_DeriveSharedKey_DeriveSymmetricKey_DeriveRawKey)
+static void ImportRandomSharedKey(Aliro::CryptoTypes::KeyId &keyId)
 {
-	Aliro::CryptoTypes::KeyId sharedKeyId{ 0 };
 	std::array<uint8_t, 32> sharedKey{};
 
 	auto ec = Aliro::Interface::Crypto::GenerateRandom(sharedKey.data(), sharedKey.size());
 	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot generate random shared key");
 
-	ec = Aliro::Interface::Crypto::ImportSharedKey(sharedKey.data(), sharedKey.size(), sharedKeyId);
+	ec = Aliro::Interface::Crypto::ImportSharedKey(sharedKey.data(), sharedKey.size(), keyId);
 	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot import shared key");
-	zassert_not_equal(sharedKeyId, 0, "Key ID is not set");
+	zassert_not_equal(keyId, 0, "Key ID is not set");
+}
+
+static AliroError DeriveTestKeys(Aliro::CryptoTypes::KeyId keyId, Aliro::Interface::Crypto::DerivedKeyOutput *outputs,
+				 size_t outputsCount)
+{
+	return Aliro::Interface::Crypto::DeriveKeys(keyId, sTestInfo.data(), sTestInfo.size(), sTestSalt.data(),
+						    sTestSalt.size(), outputs, outputsCount);
+}
+
+static void AeadEncryptTestMsg(Aliro::CryptoTypes::KeyId keyId, std::array<uint8_t, sizeof(sTestMsg)> &cipherText,
+			       Aliro::CryptoTypes::AuthenticationTag &authTag)
+{
+	const Aliro::CryptoTypes::Nonce nonce{};
+
+	const auto ec = Aliro::Interface::Crypto::AeadEncrypt(keyId, sTestMsg, sizeof(sTestMsg), nullptr, 0, nonce,
+							      cipherText.data(), authTag);
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot encrypt with key 0x%x", keyId);
+}
+
+ZTEST(interface_impl_crypto_tests, test_Interface_DeriveKeys_SingleOutput)
+{
+	using Aliro::Interface::Crypto::DerivedKeyOutput;
+
+	Aliro::CryptoTypes::KeyId sharedKeyId{ 0 };
+	ImportRandomSharedKey(sharedKeyId);
 
 	{
 		Aliro::CryptoTypes::KeyId derivedKeyId{ 0 };
-		ec = Aliro::Interface::Crypto::DeriveSharedKey(sharedKeyId, sTestInfo.data(), sTestInfo.size(),
-							       sTestSalt.data(), sTestSalt.size(), derivedKeyId);
-		zassert_equal(ec, ALIRO_NO_ERROR, "Cannot derive shared key");
+		std::array outputs{ DerivedKeyOutput::Derivation(derivedKeyId) };
+		auto ec = DeriveTestKeys(sharedKeyId, outputs.data(), outputs.size());
+		zassert_equal(ec, ALIRO_NO_ERROR, "Cannot derive key derivation key");
 		zassert_not_equal(derivedKeyId, 0, "Derived key ID is not set");
 
 		ec = Aliro::Interface::Crypto::DestroyKey(derivedKeyId);
@@ -298,26 +325,136 @@ ZTEST(interface_impl_crypto_tests, test_Interface_DeriveSharedKey_DeriveSymmetri
 	}
 
 	{
-		Aliro::CryptoTypes::KeyId symmetricKeyId{ 0 };
-		ec = Aliro::Interface::Crypto::DeriveSymmetricKey(sharedKeyId, sTestInfo.data(), sTestInfo.size(),
-								  sTestSalt.data(), sTestSalt.size(), symmetricKeyId);
-		zassert_equal(ec, ALIRO_NO_ERROR, "Cannot derive symmetric key");
-		zassert_not_equal(symmetricKeyId, 0, "Derived key ID is not set");
+		Aliro::CryptoTypes::KeyId encryptionKeyId{ 0 };
+		std::array outputs{ DerivedKeyOutput::Encryption(encryptionKeyId) };
+		auto ec = DeriveTestKeys(sharedKeyId, outputs.data(), outputs.size());
+		zassert_equal(ec, ALIRO_NO_ERROR, "Cannot derive encryption key");
+		zassert_not_equal(encryptionKeyId, 0, "Derived key ID is not set");
 
-		ec = Aliro::Interface::Crypto::DestroyKey(symmetricKeyId);
-		zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy symmetric key");
+		ec = Aliro::Interface::Crypto::DestroyKey(encryptionKeyId);
+		zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy encryption key");
 	}
 
 	{
 		using RawKey = std::array<uint8_t, 160>;
 		RawKey rawKey{};
-
-		ec = Aliro::Interface::Crypto::DeriveRawKey(sharedKeyId, sTestInfo.data(), sTestInfo.size(),
-							    sTestSalt.data(), sTestSalt.size(), rawKey.data(),
-							    rawKey.size());
+		std::array outputs{ DerivedKeyOutput::Raw(rawKey.data(), rawKey.size()) };
+		const auto ec = DeriveTestKeys(sharedKeyId, outputs.data(), outputs.size());
 		zassert_equal(ec, ALIRO_NO_ERROR, "Cannot derive raw key");
 		zassert_not_equal(rawKey, RawKey{}, "Raw key is not set");
 	}
+
+	const auto ec = Aliro::Interface::Crypto::DestroyKey(sharedKeyId);
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy shared key");
+}
+
+ZTEST(interface_impl_crypto_tests, test_Interface_DeriveKeys_MultipleOutputs)
+{
+	using Aliro::CryptoTypes::kSymmetricKeyLength;
+	using Aliro::Interface::Crypto::DerivedKeyOutput;
+
+	Aliro::CryptoTypes::KeyId sharedKeyId{ 0 };
+	ImportRandomSharedKey(sharedKeyId);
+
+	// Reference output keying material, derived in one piece.
+	std::array<uint8_t, 5 * kSymmetricKeyLength> reference{};
+	std::array referenceOutputs{ DerivedKeyOutput::Raw(reference.data(), reference.size()) };
+	auto ec = DeriveTestKeys(sharedKeyId, referenceOutputs.data(), referenceOutputs.size());
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot derive reference output");
+
+	// The same output keying material, split into subkeys.
+	std::array<uint8_t, kSymmetricKeyLength> raw1{};
+	std::array<uint8_t, 2 * kSymmetricKeyLength> raw3{};
+	Aliro::CryptoTypes::KeyId encryptionKeyId{ 0 };
+	std::array outputs{ DerivedKeyOutput::Skip(kSymmetricKeyLength),
+			    DerivedKeyOutput::Raw(raw1.data(), raw1.size()),
+			    DerivedKeyOutput::Encryption(encryptionKeyId),
+			    DerivedKeyOutput::Raw(raw3.data(), raw3.size()) };
+	ec = DeriveTestKeys(sharedKeyId, outputs.data(), outputs.size());
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot derive split outputs");
+
+	zassert_mem_equal(raw1.data(), reference.data() + kSymmetricKeyLength, raw1.size(),
+			  "Raw output does not follow the skipped bytes");
+	zassert_mem_equal(raw3.data(), reference.data() + 3 * kSymmetricKeyLength, raw3.size(),
+			  "Raw output does not follow the encryption key");
+
+	// The derived encryption key must match the reference bytes it replaces.
+	Aliro::CryptoTypes::KeyId importedKeyId{ 0 };
+	ec = Aliro::Interface::Crypto::ImportSymmetricKey(reference.data() + 2 * kSymmetricKeyLength,
+							  kSymmetricKeyLength, importedKeyId);
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot import reference encryption key");
+
+	std::array<uint8_t, sizeof(sTestMsg)> derivedCipherText{};
+	std::array<uint8_t, sizeof(sTestMsg)> importedCipherText{};
+	Aliro::CryptoTypes::AuthenticationTag derivedAuthTag{};
+	Aliro::CryptoTypes::AuthenticationTag importedAuthTag{};
+	AeadEncryptTestMsg(encryptionKeyId, derivedCipherText, derivedAuthTag);
+	AeadEncryptTestMsg(importedKeyId, importedCipherText, importedAuthTag);
+	zassert_true(derivedCipherText == importedCipherText && derivedAuthTag == importedAuthTag,
+		     "Derived encryption key does not match the reference");
+
+	ec = Aliro::Interface::Crypto::DestroyKey(importedKeyId);
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy imported key");
+
+	ec = Aliro::Interface::Crypto::DestroyKey(encryptionKeyId);
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy encryption key");
+
+	ec = Aliro::Interface::Crypto::DestroyKey(sharedKeyId);
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy shared key");
+}
+
+ZTEST(interface_impl_crypto_tests, test_Interface_DeriveKeys_InvalidArguments)
+{
+	using Aliro::Interface::Crypto::DerivedKeyOutput;
+
+	Aliro::CryptoTypes::KeyId sharedKeyId{ 0 };
+	ImportRandomSharedKey(sharedKeyId);
+
+	auto ec = DeriveTestKeys(sharedKeyId, nullptr, 1);
+	zassert_equal(ec, ALIRO_INVALID_ARGUMENT, "Missing outputs accepted");
+
+	Aliro::CryptoTypes::KeyId keyId{ 0 };
+	std::array outputs{ DerivedKeyOutput::Encryption(keyId) };
+	ec = DeriveTestKeys(sharedKeyId, outputs.data(), 0);
+	zassert_equal(ec, ALIRO_INVALID_ARGUMENT, "Empty outputs accepted");
+
+	outputs[0].mLength = 16;
+	ec = DeriveTestKeys(sharedKeyId, outputs.data(), outputs.size());
+	zassert_equal(ec, ALIRO_INVALID_ARGUMENT, "Encryption key of invalid length accepted");
+
+	outputs[0] = DerivedKeyOutput::Raw(nullptr, 32);
+	ec = DeriveTestKeys(sharedKeyId, outputs.data(), outputs.size());
+	zassert_equal(ec, ALIRO_INVALID_ARGUMENT, "Raw output without a buffer accepted");
+
+	outputs[0] = DerivedKeyOutput::Skip(0);
+	ec = DeriveTestKeys(sharedKeyId, outputs.data(), outputs.size());
+	zassert_equal(ec, ALIRO_INVALID_ARGUMENT, "Empty skip accepted");
+
+	ec = Aliro::Interface::Crypto::DestroyKey(sharedKeyId);
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy shared key");
+}
+
+ZTEST(interface_impl_crypto_tests, test_Interface_DeriveKeys_FailureCleanup)
+{
+	using Aliro::Interface::Crypto::DerivedKeyOutput;
+
+	// HKDF-SHA256 can derive at most 255 * 32 bytes.
+	constexpr size_t kHkdfMaxLength{ 255 * PSA_HASH_LENGTH(PSA_ALG_SHA_256) };
+	static std::array<uint8_t, kHkdfMaxLength> sRaw;
+
+	Aliro::CryptoTypes::KeyId sharedKeyId{ 0 };
+	ImportRandomSharedKey(sharedKeyId);
+
+	sRaw.fill(0xA5);
+	Aliro::CryptoTypes::KeyId encryptionKeyId{ 0 };
+	std::array outputs{ DerivedKeyOutput::Encryption(encryptionKeyId),
+			    DerivedKeyOutput::Raw(sRaw.data(), sRaw.size()) };
+
+	auto ec = DeriveTestKeys(sharedKeyId, outputs.data(), outputs.size());
+	zassert_not_equal(ec, ALIRO_NO_ERROR, "Derivation beyond HKDF capacity succeeded");
+	zassert_equal(encryptionKeyId, 0, "Key created before the failure was not destroyed");
+	zassert_true(std::all_of(sRaw.begin(), sRaw.end(), [](uint8_t byte) { return byte == 0; }),
+		     "Raw output was not cleared");
 
 	ec = Aliro::Interface::Crypto::DestroyKey(sharedKeyId);
 	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy shared key");
