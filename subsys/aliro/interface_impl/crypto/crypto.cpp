@@ -25,7 +25,7 @@ namespace Aliro::Interface::Crypto {
 
 namespace {
 
-psa_key_attributes_t GetSharedKeyAttributes()
+psa_key_attributes_t GetDerivationKeyAttributes()
 {
 	psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
 
@@ -37,7 +37,7 @@ psa_key_attributes_t GetSharedKeyAttributes()
 	return attributes;
 }
 
-psa_key_attributes_t GetSymmetricKeyAttributes()
+psa_key_attributes_t GetEncryptionKeyAttributes()
 {
 	psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
 
@@ -120,11 +120,11 @@ psa_status_t OutputDerivedKey(psa_key_derivation_operation_t &operation, Derived
 	case DerivedKeyType::Skip:
 		return SkipDerivedBytes(operation, output.mLength);
 	case DerivedKeyType::Encryption: {
-		const auto attributes = GetSymmetricKeyAttributes();
+		const auto attributes = GetEncryptionKeyAttributes();
 		return psa_key_derivation_output_key(&attributes, &operation, output.mKeyId);
 	}
 	case DerivedKeyType::Derivation: {
-		const auto attributes = GetSharedKeyAttributes();
+		const auto attributes = GetDerivationKeyAttributes();
 		return psa_key_derivation_output_key(&attributes, &operation, output.mKeyId);
 	}
 	case DerivedKeyType::Raw:
@@ -182,11 +182,11 @@ AliroError GenerateEphemeralKeyPair(CryptoTypes::KeyId &keyId, CryptoTypes::Publ
 	return ALIRO_NO_ERROR;
 }
 
-AliroError ImportSharedKey(const uint8_t *key, size_t keyLength, CryptoTypes::KeyId &keyId)
+AliroError ImportDerivationKey(const uint8_t *key, size_t keyLength, CryptoTypes::KeyId &keyId)
 {
 	VerifyOrReturnValue(key && keyLength > 0, ALIRO_INVALID_ARGUMENT);
 
-	const auto attributes = GetSharedKeyAttributes();
+	const auto attributes = GetDerivationKeyAttributes();
 
 	psa_status_t status = psa_import_key(&attributes, key, keyLength, &keyId);
 	VerifyOrReturnValue(status == PSA_SUCCESS, ALIRO_ERROR_INTERNAL,
@@ -195,11 +195,11 @@ AliroError ImportSharedKey(const uint8_t *key, size_t keyLength, CryptoTypes::Ke
 	return ALIRO_NO_ERROR;
 }
 
-AliroError ImportSymmetricKey(const uint8_t *key, size_t keyLength, CryptoTypes::KeyId &keyId)
+AliroError ImportEncryptionKey(const uint8_t *key, size_t keyLength, CryptoTypes::KeyId &keyId)
 {
 	VerifyOrReturnValue(key && keyLength > 0, ALIRO_INVALID_ARGUMENT);
 
-	const auto attributes = GetSymmetricKeyAttributes();
+	const auto attributes = GetEncryptionKeyAttributes();
 
 	psa_status_t status = psa_import_key(&attributes, key, keyLength, &keyId);
 	VerifyOrReturnValue(status == PSA_SUCCESS, ALIRO_ERROR_INTERNAL,
