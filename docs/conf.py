@@ -97,6 +97,7 @@ exclude_patterns = ['.venv']
 html_theme = 'sphinx_ncs_theme'
 
 html_theme_options = {
+    "docset": "aliro",
     'docsets': {},
     "ncs_url": f"{_NCS_DOCS_BASE}/nrf/",
     "ncs_label": "nRF Connect SDK Docs",
@@ -120,9 +121,3 @@ rst_prolog = (DOC_BASE / "shortcuts.txt").read_text(encoding="utf-8") + "\n"
 rst_epilog = _apply_substitutions(
     (DOC_BASE / "links.txt").read_text(encoding="utf-8"), _substitutions
 )
-
-# -- Options for sphinx_ncs_theme -------------------------------------------
-html_theme_options = {
-    "docset": "aliro",
-    "docsets": {},
-}
