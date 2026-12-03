@@ -20,6 +20,8 @@ extern "C" {
 #include <mbedtls/x509_crt.h>
 #include <zephyr/logging/log.h>
 
+#include <cstring>
+
 LOG_MODULE_REGISTER(interface_ci_cert, CONFIG_DOOR_LOCK_ALIRO_INTERFACE_IMPL_CI_CERT_LOG_LEVEL);
 
 #endif // CONFIG_DOOR_LOCK_ALIRO_INTERFACE_IMPL_CI_CERT_VALIDATION
@@ -76,10 +78,13 @@ AliroError VerifyCertificate(const mbedtls_x509_crt &crt)
 	auto error = VerifyKeyType(&crt.pk);
 	VerifyOrReturnValue(error == ALIRO_NO_ERROR, error, LOG_ERR("Failed to verify key type"));
 
-	VerifyOrReturnValue(crt.MBEDTLS_PRIVATE(sig_md) == MBEDTLS_MD_SHA256, ALIRO_INVALID_DATA_CONTENT,
-			    LOG_ERR("Invalid signature algorithm"));
-	VerifyOrReturnValue(crt.MBEDTLS_PRIVATE(sig_pk) == MBEDTLS_PK_SIGALG_ECDSA, ALIRO_INVALID_DATA_CONTENT,
-			    LOG_ERR("Invalid signature algorithm"));
+	constexpr char kEcdsaSha256Oid[] = MBEDTLS_OID_ECDSA_SHA256;
+	VerifyOrReturnValue(crt.sig_oid.p != nullptr, ALIRO_INVALID_DATA_CONTENT,
+			    LOG_ERR("Signature algorithm is not present"));
+	VerifyOrReturnValue(crt.sig_oid.len == sizeof(kEcdsaSha256Oid) - 1, ALIRO_INVALID_DATA_CONTENT,
+			    LOG_ERR("Invalid signature algorithm length"));
+	VerifyOrReturnValue(std::memcmp(crt.sig_oid.p, kEcdsaSha256Oid, crt.sig_oid.len) == 0,
+			    ALIRO_INVALID_DATA_CONTENT, LOG_ERR("Invalid signature algorithm"));
 
 	error = VerifyCertificateSignature(crt);
 	VerifyOrReturnValue(error == ALIRO_NO_ERROR, error, LOG_ERR("Failed to verify certificate signature"));
