@@ -14,12 +14,34 @@
 # import sys
 # sys.path.insert(0, os.path.abspath('.'))
 
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "_extensions"))
 
-NCS_VERSION_NUMBER = "3.4.1"
+DOC_BASE = Path(__file__).resolve().parent
+
+
+# Substitutions such as |ncs_version| are not expanded in external link URIs by
+# Sphinx, so apply them when loading links.txt.
+def _read_rst_substitutions(path: Path) -> dict[str, str]:
+    substitutions: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"\.\. \|([^|]+)\| replace:: (.*)", line)
+        if match:
+            substitutions[match.group(1)] = match.group(2)
+    return substitutions
+
+
+def _apply_substitutions(text: str, substitutions: dict[str, str]) -> str:
+    for name, value in substitutions.items():
+        text = text.replace(f"|{name}|", value)
+    return text
+
+
+_substitutions = _read_rst_substitutions(DOC_BASE / "shortcuts.txt")
+NCS_VERSION_NUMBER = _substitutions.get("ncs_version", "latest")
 _NCS_DOCS_BASE = f"https://nrfconnectdocs.nordicsemi.com/ncs/{NCS_VERSION_NUMBER}"
 _NCS_DOCS_STORAGE = f"https://ncsdoc.z6.web.core.windows.net/ncs/{NCS_VERSION_NUMBER}"
 
@@ -48,6 +70,7 @@ extensions = [
     'sphinx_togglebutton',
     'sphinx.ext.autosummary',
     'sphinx.ext.intersphinx',
+    'sphinx_substitution_extensions',
 ]
 
 intersphinx_mapping = {
@@ -74,8 +97,9 @@ exclude_patterns = ['.venv']
 html_theme = 'sphinx_ncs_theme'
 
 html_theme_options = {
+    "docset": "aliro",
     'docsets': {},
-    "ncs_url": "https://nrfconnectdocs.nordicsemi.com/ncs/latest/nrf/",
+    "ncs_url": f"{_NCS_DOCS_BASE}/nrf/",
     "ncs_label": "nRF Connect SDK Docs",
     "addons_url": "https://nrfconnect.github.io/ncs-app-index/",
     "bare_metal_url": "",
@@ -90,21 +114,10 @@ html_extra_path = ['versions.json']
 # so a file named "default.css" will overwrite the builtin "default.css".
 # html_static_path = ['_static'] (currently not in use)
 
-# Read all your shortcut files and concatenate them
-rst_epilog = ""
-
-shortcuts_files = [
-    "links.txt",
-    "shortcuts.txt",
-]
-
-for f in shortcuts_files:
-    filepath = Path(__file__).parent / f
-    if filepath.exists():
-        rst_epilog += filepath.read_text() + "\n"
-
-# -- Options for sphinx_ncs_theme -------------------------------------------
-html_theme_options = {
-    "docset": "aliro",
-    "docsets": {},
-}
+# Shortcuts go to the prolog, so that substitutions are already defined when
+# directives such as code-block with :substitutions: are processed.
+# Links go to the epilog.
+rst_prolog = (DOC_BASE / "shortcuts.txt").read_text(encoding="utf-8") + "\n"
+rst_epilog = _apply_substitutions(
+    (DOC_BASE / "links.txt").read_text(encoding="utf-8"), _substitutions
+)
