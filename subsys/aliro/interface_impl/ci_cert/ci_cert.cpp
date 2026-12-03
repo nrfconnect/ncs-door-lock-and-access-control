@@ -130,13 +130,6 @@ AliroError VerifyCertificateValidityPeriod(const CertificateTimestamps &timestam
 AliroError Validate(const ConstData &certificate, CryptoTypes::PublicKey &publicKey,
 		    CertificateTimestamps &timestamps)
 {
-#ifndef MBEDTLS_PK_USE_PSA_EC_DATA
-
-	mbedtls_ecp_keypair *keypair{ nullptr };
-	size_t pubkey_size{ 0 };
-
-#endif // MBEDTLS_PK_USE_PSA_EC_DATA
-
 	VerifyOrReturnValue(certificate.mData != nullptr, ALIRO_INVALID_ARGUMENT, LOG_ERR("Certificate data is null"));
 	VerifyOrReturnValue(certificate.mLength != 0, ALIRO_INVALID_ARGUMENT, LOG_ERR("Certificate length is zero"));
 
@@ -150,25 +143,11 @@ AliroError Validate(const ConstData &certificate, CryptoTypes::PublicKey &public
 	error = VerifyCertificate(crt);
 	VerifyOrExit(error == ALIRO_NO_ERROR, LOG_ERR("Failed to verify certificate"));
 
-#ifndef MBEDTLS_PK_USE_PSA_EC_DATA
-
-	keypair = mbedtls_pk_ec(crt.pk);
-	result = mbedtls_ecp_point_write_binary(&keypair->MBEDTLS_PRIVATE(grp), &keypair->MBEDTLS_PRIVATE(Q),
-						MBEDTLS_ECP_PF_UNCOMPRESSED, &pubkey_size, publicKey.data(),
-						publicKey.size());
-	VerifyOrExit(result == 0, error = ALIRO_INVALID_ARGUMENT; LOG_ERR("Failed to extract public key"));
-	VerifyOrExit(pubkey_size == CryptoTypes::kEccP256PublicKeyLength, error = ALIRO_INVALID_ARGUMENT;
-		     LOG_ERR("Invalid public key length"));
-
-#else // MBEDTLS_PK_USE_PSA_EC_DATA
-
 	VerifyOrExit(crt.pk.MBEDTLS_PRIVATE(pub_raw_len) == CryptoTypes::kEccP256PublicKeyLength,
 		     error = ALIRO_INVALID_DATA_FORMAT;
 		     LOG_ERR("Invalid public key length"));
 
 	std::copy_n(crt.pk.MBEDTLS_PRIVATE(pub_raw), crt.pk.MBEDTLS_PRIVATE(pub_raw_len), publicKey.data());
-
-#endif // MBEDTLS_PK_USE_PSA_EC_DATA
 
 	{
 		const auto validFrom = Time(crt.valid_from.year, crt.valid_from.mon, crt.valid_from.day,
