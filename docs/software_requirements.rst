@@ -31,8 +31,9 @@ Prepare the environment:
 #. Start the toolchain environment for your operating system by using the following command:
 
    .. code-block:: console
+      :substitutions:
 
-      nrfutil sdk-manager toolchain launch --ncs-version v3.4.1 --shell
+      nrfutil sdk-manager toolchain launch --ncs-version v|ncs_version| --shell
 
 #. Initialize west:
 

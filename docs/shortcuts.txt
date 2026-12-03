@@ -6,6 +6,7 @@
 .. |MATTER_ALIRO_APP_NAME| replace:: Matter and Aliro Door Lock Application
 .. |REPO_NAME| replace:: nRF Door Lock and Access Control Add-on
 .. |NCS| replace:: nRF Connect SDK
+.. |ncs_version| replace:: 3.4.1
 .. |VSC| replace:: Visual Studio Code
 .. |nRFVSC| replace:: nRF Connect for VS Code extension
 .. |EXPERIMENTAL_NOTE| replace:: The support for the |APP_NAME| and Aliro stack is currently :ref:`experimental <nrf:software_maturity>`.
