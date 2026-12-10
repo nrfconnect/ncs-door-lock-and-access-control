@@ -3,6 +3,37 @@
 Release notes for |REPO_NAME| v1.2.0
 ####################################
 
+.. caution::
+
+   Do not use the v1.2.0 and v1.2.1 releases on nRF54L Series SoCs.
+   Use |REPO_NAME| v1.2.2 instead.
+
+   Due to a bug, both v1.2.0 and v1.2.1 releases store the Device Attestation Certificate (DAC) private key in the PSA Internal Trusted Storage (ITS) instead of the CRACEN Key Management Unit (KMU).
+   In certain firmware update paths, the device can become unusable after a factory reset.
+
+   Find your update path in the following table:
+
+   .. list-table::
+      :header-rows: 1
+      :widths: 32 68
+
+      * - Update path
+        - Recommended action
+      * - You are moving from v1.0.x or v1.1.x to v1.2.0 or v1.2.1
+        - Unsafe.
+          Use v1.2.2 instead.
+      * - You have already updated from v1.0.x or v1.1.x to v1.2.0 or v1.2.1
+        - Update to v1.2.2 before any factory reset.
+          After a factory reset, commissioning fails and a Matter OTA update is no longer possible.
+      * - You are moving from v1.2.0 or v1.2.1 to v1.2.2
+        - Safe.
+          The new firmware first looks for the key in KMU and then in ITS, so the device is not bricked.
+          The key may stay in ITS, which is not recommended.
+          See :ref:`migration_1.2.2`.
+
+   Always verify your update path before any production release or OTA rollout.
+   See also :ref:`known_issues_and_limitations`.
+
 This release upgrades the Add-on to the |NCS| v3.4.0 long-term support (LTS) release, providing a stable, long-term foundation for the next five years.
 It also migrates the Matter integration to the `ncs-matter Add-on`_ with Matter v1.6 support and moves all applications to a shared DTS-based partition layout.
 In addition, common Aliro interface implementations have been extracted into a shared subsystem, and the deprecated native Qorvo QM35 UWB integration has been removed in favor of the vendor-agnostic UWB platform abstraction
