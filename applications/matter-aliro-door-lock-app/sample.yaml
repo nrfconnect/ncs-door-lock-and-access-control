@@ -37,6 +37,12 @@ tests:
     platform_allow: &platform_7120
       - nrf7120dk/nrf7120/cpuapp
     integration_platforms: *platform_7120
+  app.door_lock.nfc.matter-wifi-ci_ca_key-reader_cert:
+    platform_allow: *platform_7120
+    integration_platforms: *platform_7120
+    extra_args:
+      - CONFIG_DOOR_LOCK_CREDENTIAL_ISSUER_CA=y
+      - CONFIG_DOOR_LOCK_READER_CERTIFICATE=y
   app.door_lock.nfc.matter-aliro_minimal:
     tags:
       - dfu_supported
