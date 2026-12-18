@@ -39,11 +39,20 @@ The application supports the following development kits:
      - PCA10095
      - :doc:`nrf5340dk <nrf:app_dev/device_guides/nrf53/index>`
      - ``nrf5340dk/nrf5340/cpuapp``
+   * - :doc:`nRF7120 DK <zephyr:boards/nordic/nrf7120dk/doc/index>`
+     - PCA10217
+     - :doc:`nrf7120dk <nrf:app_dev/device_guides/nrf71/index>`
+     - ``nrf7120dk/nrf7120/cpuapp``
+
+.. note::
+
+   The nRF7120 DK support is experimental and provided for evaluation purposes only.
+   It is not intended for production use.
 
 You also need an :ref:`NFC reader expansion board <hw_requirements_nfc_reader>` connected to the DK.
 For Aliro over Bluetooth LE and UWB, add an :ref:`external UWB module <hw_requirements_uwb_module>` on the :doc:`nRF5340 DK <zephyr:boards/nordic/nrf5340dk/doc/index>` or :doc:`nRF54LM20 DK <zephyr:boards/nordic/nrf54lm20dk/doc/index>`.
 
-To commission the device and control it remotely with Matter over Thread, see :ref:`testing_door_lock_provisioning_with_matter`.
+To commission the device and control it remotely with Matter over Thread, or with Matter over Wi-Fi on the nRF7120 DK, see :ref:`testing_door_lock_provisioning_with_matter`.
 
 See :ref:`hw_requirements` for wiring diagrams, VDDIO configuration on nRF54L-series DKs, and the full hardware setup.
 
@@ -55,7 +64,7 @@ The |MATTER_ALIRO_APP_NAME| combines a Matter door lock accessory with an Aliro 
 You can exercise the application in the following ways:
 
 * On a single DK using the serial shell and the development kit buttons and LEDs (see :ref:`matter_ui`).
-* Through Matter over Thread using CHIP Tool or a commercial ecosystem (see :ref:`testing_door_lock_provisioning_with_matter`).
+* Through Matter over Thread, or Matter over Wi-Fi on the nRF7120 DK, using CHIP Tool or a commercial ecosystem (see :ref:`testing_door_lock_provisioning_with_matter`).
 * With the Aliro Test Harness acting as the User Device for NFC or UWB flows (see :ref:`testing`).
 
 .. _aliro_matter_access_control_application_features:
@@ -65,14 +74,16 @@ Application features
 
 The |MATTER_ALIRO_APP_NAME| supports the following capabilities:
 
-* Matter door lock cluster — Remote lock control and credential management over Thread.
+* Matter door lock cluster — Remote lock control and credential management over Thread, or over Wi-Fi on the nRF7120 DK.
 * Aliro over NFC — Default tap-to-unlock transport.
   See :ref:`nfc_integration`.
 * Aliro over Bluetooth LE and UWB — Optional hands-free unlock.
   See :ref:`aliro_ble_transport` and :ref:`uwb_integration`.
 * Matter Over-The-Air (OTA) update — Remote firmware update through the Matter fabric.
+  Not supported on the nRF7120 DK.
   See :ref:`matter_ota`.
 * Device Firmware Update over SMP — Optional field updates over Bluetooth LE.
+  Not supported on the nRF7120 DK.
   See :ref:`firmware_update` and :ref:`door_lock_dfu_smp_service`.
 * Nordic UART Service — Optional Bluetooth LE command channel.
   See :ref:`door_lock_nus_service`.
@@ -165,7 +176,7 @@ The reference application exposes the development kit buttons and LEDs used for 
 .. note::
    The button and LED numbering differs between development kits.
    On the nRF5340 board, the numbering starts from 1.
-   On the nRF54L15 and nRF54LM20 boards, it starts from 0.
+   On the nRF54L15, nRF54LM20, and nRF7120 boards, it starts from 0.
 
 Development kit interface
 =========================
@@ -270,6 +281,10 @@ For UWB hardware setup, see :ref:`hw_requirements_uwb_module` and :ref:`uwb_inte
    * - Release build
      - ``west build -p -b <build_target> applications/matter-aliro-door-lock-app -- -DFILE_SUFFIX=release``
        Combine with snippets when needed.
+   * - Matter over Thread on the nRF7120 DK
+     - ``west build -p -b nrf7120dk/nrf7120/cpuapp applications/matter-aliro-door-lock-app -Dmatter-aliro-door-lock-app_SNIPPET=matter-nrf7120-thread``
+       On the nRF7120 DK, Matter over Wi-Fi is used by default.
+       The ``matter-nrf7120-thread`` snippet from the `ncs-matter Add-on`_ selects Matter over Thread instead.
 
 ``CONFIG_DOOR_LOCK_BLE_UWB`` enables the Bluetooth LE and Aliro UWB transport.
 With the default ``DOOR_LOCK_ALIRO_UWB_IMPL`` choice it builds the in-tree ``stub_impl`` stub, whose methods return ``-ENOSYS`` so the application builds and runs without ranging.
@@ -331,7 +346,7 @@ Dependencies
 
 This application uses the following |REPO_NAME| and |NCS| components:
 
-* Matter application layer and OpenThread
+* Matter application layer and OpenThread (or Wi-Fi on the nRF7120 DK)
 * Aliro stack (binary library in :file:`lib/aliro`)
 * :ref:`aliro_access_manager`
 * :ref:`aliro_lock_sim`
