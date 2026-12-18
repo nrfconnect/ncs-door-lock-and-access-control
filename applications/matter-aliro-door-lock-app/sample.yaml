@@ -43,6 +43,13 @@ tests:
     extra_args:
       - CONFIG_DOOR_LOCK_CREDENTIAL_ISSUER_CA=y
       - CONFIG_DOOR_LOCK_READER_CERTIFICATE=y
+  app.door_lock.nfc.matter-ci_ca_key-reader_cert:
+    platform_allow: *platform_7120
+    integration_platforms: *platform_7120
+    extra_args:
+      - CONFIG_DOOR_LOCK_CREDENTIAL_ISSUER_CA=y
+      - CONFIG_DOOR_LOCK_READER_CERTIFICATE=y
+      - matter-aliro-door-lock-app_SNIPPET="matter-nrf7120-thread"
   app.door_lock.nfc.matter-aliro_minimal:
     tags:
       - dfu_supported
