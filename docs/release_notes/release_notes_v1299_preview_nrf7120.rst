@@ -4,7 +4,7 @@ Release notes for |REPO_NAME| v1.2.99-preview-nrf7120
 #####################################################
 
 This preview release is based on the |NCS| v3.5.0-preview4 and the `ncs-matter Add-on`_ v1.0.99-preview-nrf7120.
-It introduces experimental support for the nRF7120 platform, including Matter over Wi-Fi in :ref:`doc_matter_door_lock_application` and :ref:`doc_aliro_matter_door_lock_application`, and Wi-Fi connectivity with lock control over CoAP in the :ref:`doc_aliro_access_control_application`.
+It introduces experimental support for the nRF7120 platform, including Matter over Wi-Fi and Matter over Thread in :ref:`doc_matter_door_lock_application` and :ref:`doc_aliro_matter_door_lock_application`, and Wi-Fi connectivity with lock control over CoAP in the :ref:`doc_aliro_access_control_application`.
 
 .. note::
 
@@ -17,6 +17,7 @@ The following updates were introduced in this release.
 
   * The nRF7120 platform (``nrf7120dk/nrf7120/cpuapp``) in the :ref:`doc_aliro_access_control_application`, :ref:`doc_matter_door_lock_application`, and :ref:`doc_aliro_matter_door_lock_application`.
   * Matter over Wi-Fi on the nRF7120 platform in the :ref:`doc_matter_door_lock_application` and :ref:`doc_aliro_matter_door_lock_application`.
+  * Matter over Thread on the nRF7120 platform in the :ref:`doc_matter_door_lock_application` and :ref:`doc_aliro_matter_door_lock_application`, enabled with the ``matter-nrf7120-thread`` snippet.
   * Wi-Fi station in the :ref:`doc_aliro_access_control_application` on the nRF7120 platform (``CONFIG_DOOR_LOCK_WIFI``).
   * The :ref:`door_lock_coap_service` component, enabled with the ``coap_service`` snippet.
   * Integration of the :ref:`door_lock_coap_service` with the :ref:`doc_aliro_access_control_application`, which allows reading, observing, and changing the lock state over CoAP on the nRF7120 platform.
@@ -38,7 +39,6 @@ Limitations
 The nRF7120 platform support in this preview release has the following limitations:
 
 * nRF7120 platform is not supported for production use.
-* Matter support is limited to Matter over Wi-Fi.
 * MCUboot, Device Firmware Update (DFU), and Matter OTA are not supported.
 * The :ref:`door_lock_coap_service` is based on an experimental CoAP library and uses plain UDP without authentication or encryption.
 

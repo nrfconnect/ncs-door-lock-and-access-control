@@ -15,7 +15,8 @@ For detailed information about Matter support in the |NCS|, including architectu
 * :doc:`Matter end product <ncs-matter:matter/end_product/index>` — Information on developing a Matter end product, including supported security features, recommended configurations, and the Matter certification process.
 
 .. note::
-   Currently, the |APP_NAME| supports Matter only with Thread technology.
+   The |APP_NAME| supports Matter over Thread on all supported development kits.
+   On the nRF7120 DK, Matter over Wi-Fi is also supported experimentally.
 
 .. toctree::
    :maxdepth: 1

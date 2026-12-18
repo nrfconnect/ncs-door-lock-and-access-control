@@ -30,6 +30,7 @@ For details, see the `Matter chip-tool guide <CHIP Tool guide_>`_.
    This approach is recommended for development, testing, and debugging purposes.
 
 #. Set up the :doc:`Thread Border Router <nrf:protocols/thread/tools>` with the Nordic Thread coprocessor.
+   If you use Matter over Wi-Fi on the nRF7120 DK, skip this step and make sure you have a Wi-Fi access point with IPv6 support instead.
 
    a. Configure the :doc:`Thread radio co-processor <nrf:protocols/thread/tools>`.
 
@@ -64,6 +65,12 @@ For details, see the `Matter chip-tool guide <CHIP Tool guide_>`_.
       .. code-block:: console
 
          ./chip-tool pairing ble-thread 1 hex:0e080000000000010000000300001335060004001fffe002084c70c4ba47c6a0780708fd12345678901234051000112233445566778899aabbccddeeff030e4f70656e5468726561642048423030010212340410445f2b5ca6f2a93a55ce570a70efeecb0c0402a0f7f8 30033003 3003
+
+      If you use Matter over Wi-Fi on the nRF7120 DK, run the following command instead, replacing ``<ssid>`` and ``<password>`` with the credentials of your Wi-Fi network:
+
+      .. code-block:: console
+
+         ./chip-tool pairing ble-wifi <node-id> <ssid> <password> <pin-code> <discriminator>
 
    #. Verify successful commissioning by reading basic device information:
 
