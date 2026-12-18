@@ -98,25 +98,7 @@ The recommended VDD setting depends on the development kit.
 Preparing the nRF7120 DK
 ========================
 
-Before you start working with the nRF7120 DK, complete the following steps.
-
-Updating nRF Util
------------------
-
-Programming the nRF7120 DK requires the ``nrfutil device`` command in version 2.23.0 or newer.
-The nRF Util bundled with the |NCS| v3.5.0-preview4 toolchain contains an older version of the ``nrfutil device`` command and cannot program the nRF7120 DK.
-
-To check the version of the ``nrfutil device`` command, run the following command:
-
-.. code-block:: console
-
-   nrfutil device --version
-
-If the version is older than 2.23.0, use a standalone nRF Util installation and update the ``nrfutil device`` command:
-
-.. code-block:: console
-
-   nrfutil upgrade device
+Before you start working with the nRF7120 DK, complete the following step.
 
 .. _hw_requirements_nrf7120dk_vcom1:
 
@@ -158,7 +140,7 @@ You must disable VCOM1 using the board controller of the DK.
 
       nrfutil device x-execute-batch --traits boardController --batch-path vcom1_off.json
 
-   This command also requires the ``nrfutil device`` command in version 2.23.0 or newer.
+   This command requires the ``nrfutil device`` command in version 2.23.0 or newer.
 
 .. _hw_requirements_nfc_reader:
 

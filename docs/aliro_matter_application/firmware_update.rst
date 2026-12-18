@@ -11,6 +11,10 @@ This page will guide you through the available firmware update mechanisms for th
 
 For build variants and flashing instructions, see :ref:`aliro_matter_access_control_application`.
 
+.. note::
+
+   The nRF7120 DK does not currently support MCUboot, Matter OTA, or DFU over SMP.
+
 .. _matter_ota:
 
 Matter OTA

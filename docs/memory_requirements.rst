@@ -219,6 +219,7 @@ On the nRF7120 DK, the applications do not use MCUboot, and the Wi-Fi patch ROM 
    .. group-tab:: nRF7120 DK
 
       The following table lists memory requirements for the applications running on the nRF7120 DK.
+      The values for the Matter applications correspond to the Matter over Wi-Fi configuration.
 
       .. list-table:: |mem_values_caption|
          :header-rows: 1
