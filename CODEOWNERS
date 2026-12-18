@@ -2,27 +2,10 @@
 # https://help.github.com/en/articles/about-code-owners#codeowners-syntax
 
 # Root folder
-/.github/                                 @rami-nordic @markaj-nordic @adigie
-/applications/                            @markaj-nordic @adigie
-/cmake/                                   @markaj-nordic @adigie
-/docs/                                    @markaj-nordic @annwoj
-/drivers/                                 @markaj-nordic @adigie
-/dts/                                     @markaj-nordic @adigie
-/include/                                 @markaj-nordic @adigie
-/lib/                                     @markaj-nordic @adigie
-/scripts/                                 @markaj-nordic @adigie
-/snippets/                                @markaj-nordic @adigie
-/subsys/                                  @markaj-nordic @adigie
-/tests/                                   @markaj-nordic @adigie
-/zephyr/                                  @markaj-nordic @adigie
-/.clang-format                            @markaj-nordic @adigie
-/.editorconfig                            @markaj-nordic @adigie
-/.gitignore                               @markaj-nordic @adigie
-/CMakeLists.txt                           @markaj-nordic @adigie
-/CODEOWNERS                               @markaj-nordic
-/Kconfig                                  @markaj-nordic @adigie
-/LICENSE                                  @markaj-nordic @adigie
-/README.md                                @markaj-nordic @adigie
-/sonar-project.properties                 @markaj-nordic @adigie
-/west.yml                                 @markaj-nordic @adigie
-/.cursor/                                 @rami-nordic @markaj-nordic @adigie
+*           @adigie @kkasperczyk-no 
+*.rst       @annwoj @kkasperczyk-no
+*.txt       @annwoj @kkasperczyk-no
+*.yaml      @adigie @HubertHugo
+/.github/   @adigie @HubertHugo
+/tests/     @adigie @HubertHugo
+/CODEOWNERS @adigie @kkasperczyk-no
