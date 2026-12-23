@@ -66,6 +66,8 @@ Use it to choose the one that best fits your product's use case and requirements
      - * nRF54LM20A
        * nRF54LM20B
 
+For the maturity level of each application and feature on the supported SoCs, see :ref:`door_lock_software_maturity`.
+
 Commercial use (Aliro only)
 ***************************
 
