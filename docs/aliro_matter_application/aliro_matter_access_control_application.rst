@@ -206,6 +206,8 @@ Building and running
 
 #. In the :file:`project-workspace` directory, navigate to the :file:`ncs-door-lock-and-access-control` folder.
 
+#. Make sure that the STMicroelectronics RFAL library is installed in the :file:`drivers/nfc/stm/RFAL` directory (see :ref:`sw_requirements_rfal`).
+
 #. Build the application for your DK and :ref:`NFC reader expansion board <hw_requirements_nfc_reader>`.
    Find ``<build_target>`` for your DK in the table in `Requirements`_ or in :ref:`hw_requirements_development_kit`.
 

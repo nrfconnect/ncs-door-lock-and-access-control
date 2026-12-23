@@ -104,6 +104,8 @@ The |REPO_NAME| supports the following NFC readers and their corresponding devel
 | `ST25R300`_       | `X-NUCLEO-NFC12A1`_             |
 +-------------------+---------------------------------+
 
+The driver for these NFC readers requires the STMicroelectronics RFAL library, which you must download separately (see :ref:`sw_requirements_rfal`).
+
 .. note::
 
    The `X-NUCLEO-NFC09A1`_ board requires a minimum of 2.7V to operate.

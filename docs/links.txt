@@ -69,6 +69,8 @@
 .. _`ST25R300`: https://www.st.com/en/nfc/st25r300.html
 .. _`ST25R300 datasheet`: https://www.st.com/resource/en/datasheet/st25r300.pdf
 .. _`RFAL documentation`: https://www.st.com/resource/en/user_manual/um2890-rfnfc-abstraction-layer-rfal-stmicroelectronics.pdf
+.. _`STSW-ST25RFAL004`: https://www.st.com/en/embedded-software/stsw-st25rfal004.html
+.. _`STSW-ST25RFAL005`: https://www.st.com/en/embedded-software/stsw-st25rfal005.html
 
 .. _`OM27160B1EVK`: https://www.nxp.com/part/OM27160B1EVK
 .. _`OM27160A1EVK`: https://www.nxp.com/part/OM27160A1EVK
