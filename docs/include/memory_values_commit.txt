@@ -1,2 +1,2 @@
-.. |mem_values_commit| replace:: ``6d8504c9152fc01c687d4bfda11a650964b38f33``
+.. |mem_values_commit| replace:: ``bff4a4890878fe123bdb63a464013845f657169f``
 .. |mem_values_caption| replace:: Values measured on commit |mem_values_commit|
