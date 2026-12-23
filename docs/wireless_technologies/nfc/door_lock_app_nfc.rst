@@ -36,7 +36,8 @@ Role in the Add-on
 Nordic nRF SoCs used in |REPO_NAME| support NFC tag mode natively, but Aliro requires NFC reader functionality on the Reader side.
 To implement it, this reference allows connecting an external NFC reader IC over SPI and provides the integration layer and Aliro stack interfaces on the source code level to interact with it.
 
-By default the |REPO_NAME| supports the STMicroelectronics' ST25R300 NFC reader and uses the `RFAL <https://www.st.com/resource/en/user_manual/um2890-rfnfc-abstraction-layer-stmicroelectronics.pdf>`_ (RF Abstraction Layer) driver.
+By default the |REPO_NAME| supports the STMicroelectronics' ST25R300 NFC reader and uses the RF Abstraction Layer (RFAL) driver (see the `RFAL documentation`_).
+The RFAL library is not included in the |REPO_NAME| and you must download it separately, as described in :ref:`sw_requirements_rfal`.
 
 Platform abstraction APIs allow replacing the default STMicroelectronics driver with a transceiver from another vendor.
 

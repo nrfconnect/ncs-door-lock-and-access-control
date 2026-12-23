@@ -83,6 +83,8 @@ Work through the checks below before changing Aliro provisioning or test scripts
 
    * - Symptom
      - What to check
+   * - The build fails with the ``STMicroelectronics RFAL library not found`` CMake error
+     - Install the RFAL package for the selected transceiver, as described in :ref:`sw_requirements_rfal`.
    * - No NFC field detected by User Device
      - Check X-NUCLEO NFC expansion board connections.
        Verify SPI configuration matches the device tree overlay.

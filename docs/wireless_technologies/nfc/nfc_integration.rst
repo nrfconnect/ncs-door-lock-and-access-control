@@ -89,6 +89,8 @@ Reference implementation (STMicroelectronics RFAL)
 The |REPO_NAME| includes a reference implementation for STMicroelectronics NFC transceivers using the RFAL (RF Abstraction Layer) library.
 It can be replaced with any ISO14443-A-compatible NFC reader by swapping the transport class.
 
+The RFAL library itself is not included in the |REPO_NAME|; see :ref:`sw_requirements_rfal`.
+
 Select the transceiver in Kconfig with ``CONFIG_ST25R500_DRV`` (ST25R300, default) or ``CONFIG_ST25R200_DRV`` (ST25R200).
 For supported boards and wiring, see :ref:`hw_requirements_nfc_reader`.
 

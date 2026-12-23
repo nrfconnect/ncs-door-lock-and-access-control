@@ -28,3 +28,8 @@ _pycache__/
 
 /doc/_build*
 twister-out*
+
+# STMicroelectronics RFAL library, downloaded by the user
+/drivers/nfc/stm/RFAL/*
+!/drivers/nfc/stm/RFAL/README.md
+!/drivers/nfc/stm/RFAL/extract.sh

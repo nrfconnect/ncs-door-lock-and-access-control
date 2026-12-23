@@ -95,6 +95,63 @@ Prepare the environment:
    The core repository builds the in-tree stub by default; a real UWB backend is provided by an external UWB provider module.
    For details, see :ref:`uwb_custom_integration`.
 
+.. _sw_requirements_rfal:
+
+STMicroelectronics RFAL library
+*******************************
+
+The reference NFC reader driver uses the STMicroelectronics RF Abstraction Layer (RFAL) library, which is not included in the |REPO_NAME|.
+You need it to build the :ref:`doc_aliro_access_control_application` and the :ref:`doc_aliro_matter_door_lock_application`.
+
+The supported RFAL version is v\ |rfal_version|.
+RFAL is distributed in separate packages for each family of NFC reader ICs.
+Download the package for your NFC reader IC from its product page, following the instructions on the STMicroelectronics website:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Package
+     - NFC reader ICs
+     - Kconfig option
+   * - `STSW-ST25RFAL005`_
+     - ST25R300, ST25R500
+     - ``CONFIG_ST25R500_DRV`` (default)
+   * - `STSW-ST25RFAL004`_
+     - ST25R100, ST25R200
+     - ``CONFIG_ST25R200_DRV``
+
+Installing RFAL
+===============
+
+In the :file:`ncs-door-lock-and-access-control` directory, run the :file:`extract.sh` script with one or more downloaded packages:
+
+.. code-block:: console
+
+   drivers/nfc/stm/RFAL/extract.sh <path>/STSW-ST25RFAL005.zip [<path>/STSW-ST25RFAL004.zip]
+
+The script replaces any previously installed RFAL files, so pass all the packages you need in a single call.
+It prints a warning if the RFAL version is not the supported one, or if the packages contain different RFAL versions.
+In the latter case, it uses the common RFAL code from the newest package, which might not be compatible with chip drivers from older packages.
+
+Installing RFAL manually
+------------------------
+
+If you cannot run the script, extract the packages into the :file:`drivers/nfc/stm/RFAL` directory manually, with the newest package last.
+The directory must have the following structure:
+
+.. code-block:: none
+
+   drivers/nfc/stm/RFAL
+   ├── README.md
+   ├── extract.sh
+   ├── doc                     (optional)
+   ├── include                 (common RFAL headers)
+   └── source                  (common RFAL sources)
+       ├── st25r200            (from STSW-ST25RFAL004)
+       └── st25r500            (from STSW-ST25RFAL005)
+
+The installed version is shown next to the ``RFAL_VERSION`` definition in the :file:`include/rfal_rf.h` file.
+
 Aliro Certification Tool
 ************************
 
