@@ -33,6 +33,7 @@ Use it to choose the one that best fits your product's use case and requirements
        * nRF54L15 (NFC only)
        * nRF54LM20A
        * nRF54LM20B
+       * nRF7120 (NFC only, experimental)
      - * nRF54L15 (NFC only)
        * nRF54LM20A
        * nRF54LM20B
@@ -45,6 +46,7 @@ Use it to choose the one that best fits your product's use case and requirements
        * nRF54L15
        * nRF54LM20A
        * nRF54LM20B
+       * nRF7120 (experimental)
      - * nRF54L15
        * nRF54LM20A
        * nRF54LM20B
@@ -60,8 +62,11 @@ Use it to choose the one that best fits your product's use case and requirements
        * nRF54L15 (NFC only)
        * nRF54LM20A
        * nRF54LM20B
+       * nRF7120 (NFC only, experimental)
      - * nRF54LM20A
        * nRF54LM20B
+
+For the maturity level of each application and feature on the supported SoCs, see :ref:`door_lock_software_maturity`.
 
 Commercial use (Aliro only)
 ***************************

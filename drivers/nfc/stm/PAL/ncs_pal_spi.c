@@ -14,7 +14,7 @@ LOG_MODULE_REGISTER(pal_spi, CONFIG_NFC_LOG_LEVEL);
 static const struct device *spi_dev = DEVICE_DT_GET(DT_BUS(DT_INST(0, x_nucleo_nfc)));
 
 /* SPI hardware configuration. */
-#define SPI_OPERATION (SPI_OP_MODE_MASTER | SPI_WORD_SET(8) | SPI_TRANSFER_MSB | SPI_LINES_SINGLE | SPI_MODE_CPHA)
+#define SPI_OPERATION (SPI_OP_MODE_CONTROLLER | SPI_WORD_SET(8) | SPI_TRANSFER_MSB | SPI_LINES_SINGLE | SPI_MODE_CPHA)
 
 static const struct spi_config spi_cfg = SPI_CONFIG_DT(DT_INST(0, x_nucleo_nfc), SPI_OPERATION);
 

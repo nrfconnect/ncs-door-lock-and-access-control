@@ -44,50 +44,50 @@ On the nRF7120 DK, the applications do not use MCUboot, and the Wi-Fi patch ROM 
 
          * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Debug)
            - 32
-           - 716
+           - 710
            - 4
            - 32
-           - 784
-           - 172
+           - 778
+           - 173
 
          * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Release)
            - 32
-           - 612
+           - 617
            - 4
            - 32
-           - 680
+           - 685
            - 167
 
          * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Debug)
            - 32
-           - 844
+           - 836
            - 4
            - 32
-           - 912
-           - 223
+           - 904
+           - 224
 
          * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Release)
            - 32
-           - 758
+           - 765
            - 4
            - 32
-           - 826
+           - 833
            - 204
 
          * - :ref:`Aliro Access Control <doc_aliro_access_control_application>` (Debug)
            - 32
-           - 387
+           - 376
            - 4
            - 32
-           - 455
+           - 444
            - 91
 
          * - :ref:`Aliro Access Control <doc_aliro_access_control_application>` (Release)
            - 32
-           - 269
+           - 272
            - 4
            - 32
-           - 337
+           - 340
            - 77
 
    .. group-tab:: nRF54L15 DK
@@ -107,51 +107,51 @@ On the nRF7120 DK, the applications do not use MCUboot, and the Wi-Fi patch ROM 
 
          * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Debug)
            - 52
-           - 786
+           - 782
            - 4
            - 40
-           - 882
+           - 878
            - 167
 
          * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Release)
            - 52
-           - 678
+           - 686
            - 4
            - 40
-           - 774
+           - 782
            - 162
 
          * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Debug)
            - 52
-           - 911
+           - 905
            - 4
            - 40
-           - 1007
+           - 1001
            - 216
 
          * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Release)
            - 52
-           - 824
+           - 834
            - 4
            - 40
-           - 920
+           - 930
            - 197
 
          * - :ref:`Aliro Access Control <doc_aliro_access_control_application>` (Debug)
            - 52
-           - 430
+           - 419
            - 4
            - 40
-           - 526
-           - 95
+           - 515
+           - 94
 
          * - :ref:`Aliro Access Control <doc_aliro_access_control_application>` (Release)
            - 52
-           - 310
+           - 314
            - 4
            - 40
-           - 406
-           - 81
+           - 410
+           - 80
 
    .. group-tab:: nRF54LM20 DK
 
@@ -170,118 +170,133 @@ On the nRF7120 DK, the applications do not use MCUboot, and the Wi-Fi patch ROM 
 
          * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Debug)
            - 52
-           - 789
+           - 785
            - 4
            - 48
-           - 893
+           - 889
            - 168
 
          * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Release)
            - 52
-           - 680
+           - 687
            - 4
            - 48
-           - 784
+           - 791
            - 162
 
          * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Debug)
            - 52
-           - 911
+           - 906
            - 4
            - 48
-           - 1015
-           - 216
+           - 1010
+           - 217
 
          * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Release)
            - 52
-           - 824
+           - 835
            - 4
            - 48
-           - 928
+           - 939
            - 197
 
          * - :ref:`Aliro Access Control <doc_aliro_access_control_application>` (Debug)
            - 52
-           - 429
+           - 419
            - 4
            - 48
-           - 533
+           - 523
            - 95
 
          * - :ref:`Aliro Access Control <doc_aliro_access_control_application>` (Release)
            - 52
-           - 310
+           - 315
            - 4
            - 48
-           - 414
+           - 419
            - 81
 
    .. group-tab:: nRF7120 DK
 
       The following table lists memory requirements for the applications running on the nRF7120 DK.
+      For the Matter applications, the Wi-Fi and Thread rows correspond to the Matter over Wi-Fi and Matter over Thread configurations.
 
       .. list-table:: |mem_values_caption|
          :header-rows: 1
 
          * - Application
-           - MCUboot ROM
            - Application ROM
-           - Wi-Fi patch ROM
            - Factory data
            - Settings
            - Total ROM
            - Total RAM (incl. static heap)
 
-         * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Debug)
-           - 0
-           - 946
-           - 48
+         * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Wi-Fi, Debug)
+           - 940
            - 4
            - 48
-           - 1046
-           - 340
+           - 992
+           - 348
 
-         * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Release)
-           - 0
-           - 813
-           - 48
+         * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Wi-Fi, Release)
+           - 840
            - 4
            - 48
-           - 913
-           - 333
+           - 892
+           - 341
 
-         * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Debug)
-           - 0
-           - 964
-           - 48
+         * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Thread, Debug)
+           - 767
            - 4
            - 48
-           - 1064
-           - 384
+           - 819
+           - 164
 
-         * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Release)
-           - 0
-           - 887
-           - 48
+         * - :ref:`Matter Door Lock <doc_matter_door_lock_application>` (Thread, Release)
+           - 674
            - 4
            - 48
-           - 987
-           - 364
+           - 726
+           - 159
+
+         * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Wi-Fi, Debug)
+           - 981
+           - 4
+           - 48
+           - 1033
+           - 392
+
+         * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Wi-Fi, Release)
+           - 916
+           - 4
+           - 48
+           - 968
+           - 372
+
+         * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Thread, Debug)
+           - 812
+           - 4
+           - 48
+           - 864
+           - 215
+
+         * - :ref:`Matter and Aliro Door Lock <doc_aliro_matter_door_lock_application>` (Thread, Release)
+           - 749
+           - 4
+           - 48
+           - 801
+           - 196
 
          * - :ref:`Aliro Access Control <doc_aliro_access_control_application>` (Debug)
-           - 0
-           - 797
-           - 48
+           - 800
            - 4
            - 48
-           - 897
-           - 325
+           - 852
+           - 330
 
          * - :ref:`Aliro Access Control <doc_aliro_access_control_application>` (Release)
-           - 0
-           - 717
-           - 48
+           - 741
            - 4
            - 48
-           - 817
-           - 314
+           - 793
+           - 318

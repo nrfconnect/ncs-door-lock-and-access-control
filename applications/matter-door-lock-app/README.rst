@@ -10,8 +10,8 @@ Matter Door Lock Application
 The Matter |matter_name| Application demonstrates the usage of the :doc:`Matter <ncs-matter:matter/index>` application layer to build a door lock device with one basic bolt.
 You can use it as a reference for creating your application.
 
-This device works as a Matter accessory device, meaning it can be paired and controlled remotely over a Matter network built on top of a low-power 802.15.4 (Thread) protocol.
-This device works as a Thread Sleepy End Device.
+This device works as a Matter accessory device, meaning it can be paired and controlled remotely over a Matter network built on top of a low-power 802.15.4 (Thread) protocol or, on the nRF7120 DK, on top of the Wi-Fi protocol.
+When using Thread, this device works as a Thread Sleepy End Device.
 See the :doc:`Adding clusters to Matter application <ncs-matter:matter/getting_started/adding_clusters>` page for an overview of the process you need to follow.
 
 .. note::
@@ -47,8 +47,17 @@ The application supports the following development kits:
      - PCA10095
      - :doc:`nrf5340dk <nrf:app_dev/device_guides/nrf53/index>`
      - ``nrf5340dk/nrf5340/cpuapp``
+   * - :doc:`nRF7120 DK <zephyr:boards/nordic/nrf7120dk/doc/index>`
+     - PCA10217
+     - :doc:`nrf7120dk <nrf:app_dev/device_guides/nrf71/index>`
+     - ``nrf7120dk/nrf7120/cpuapp``
 
-If you want to commission the |matter_name| device and control it remotely through a Thread network, you need to set up the :doc:`Thread Border Router <nrf:protocols/thread/tools>` and control it with the `chip-tool <CHIP Tool guide_>`_, or use a commercial ecosystem controller.
+.. note::
+
+   The nRF7120 DK support is experimental and provided for evaluation purposes only.
+   It is not intended for production use.
+
+If you want to commission the |matter_name| device and control it remotely through a Thread network, you need to set up the :doc:`Thread Border Router <nrf:protocols/thread/tools>` and control it with the `chip-tool <CHIP Tool guide_>`_, or use a commercial ecosystem controller. For Matter over Wi-Fi, you do not need a Thread Border Router.
 When this happens, you will also be able to control it through a Matter controller device :doc:`configured on PC or smartphone <ncs-matter:matter/getting_started/testing/index>`.
 This requires additional hardware depending on the setup you choose.
 
@@ -60,7 +69,13 @@ This requires additional hardware depending on the setup you choose.
 IPv6 network support
 ====================
 
-Matter over Thread (IPv6 network) is supported for the |matter_dks_thread|.
+Depending on the hardware platform, |matter_type| provides IPv6 connectivity over:
+
+* Thread — |matter_dks_thread| board targets
+* Wi-Fi — |matter_dks_wifi| board target
+
+The nRF7120 DK uses Matter over Wi-Fi by default.
+To use Matter over Thread instead, see :ref:`matter_lock_app_nrf7120_build`.
 
 Overview
 ********
@@ -69,7 +84,7 @@ The application uses buttons for changing the lock and device states, and LEDs t
 You can test it in the following ways:
 
 * Standalone, using a single DK that runs the |matter_name| application.
-* Remotely over the Thread protocol, which in either case requires more devices, including a Matter controller that you can configure either on a PC or a mobile device.
+* Remotely over the Thread or Wi-Fi protocol, which in either case requires more devices, including a Matter controller that you can configure either on a PC or a mobile device.
 
 .. _matter_door_lock_application_features:
 
@@ -239,6 +254,8 @@ Device firmware upgrade support
    * nRF54L15 DK
 
    You can run DFU without external flash memory on the nRF54LM20 DK using the :doc:`MCUboot image compression <ncs-matter:matter/end_product/bootloader>` feature.
+
+   The nRF7120 DK does not currently support MCUboot, DFU, or Matter OTA.
 
    .. tabs::
 
@@ -454,6 +471,39 @@ Building and running
 
 |matter_ble_advertising_manual|
 
+.. _matter_lock_app_nrf7120_build:
+
+Selecting the Matter transport on the nRF7120 DK
+================================================
+
+The nRF7120 DK uses Matter over Wi-Fi by default.
+To build for Matter over Thread instead, apply the ``matter-nrf7120-thread`` snippet provided by the `ncs-matter Add-on`_.
+
+.. tabs::
+
+   .. group-tab:: |nRFVSC|
+
+      Select the ``nrf7120dk/nrf7120/cpuapp`` board target and apply additional options:
+
+      * Wi-Fi (default) — Do not set an application snippet.
+      * Thread — Add ``-Dmatter-door-lock-app_SNIPPET=matter-nrf7120-thread`` to :guilabel:`Extra CMake arguments`.
+
+   .. group-tab:: Command line
+
+      Use board target ``nrf7120dk/nrf7120/cpuapp`` and build for the selected transport:
+
+      * Matter over Wi-Fi (default):
+
+        .. code-block:: console
+
+           west build -b nrf7120dk/nrf7120/cpuapp
+
+      * Matter over Thread:
+
+        .. code-block:: console
+
+           west build -b nrf7120dk/nrf7120/cpuapp -Dmatter-door-lock-app_SNIPPET=matter-nrf7120-thread
+
 Testing
 *******
 
@@ -481,6 +531,8 @@ To set up the Matter over Thread, complete the following steps:
 
 #. Download the prebuilt CHIP tool package from the `Matter nRF Connect releases`_ GitHub page.
    Make sure that the package is compatible with your |NCS| version.
+
+To set up Matter over Wi-Fi on the nRF7120 DK, use a Wi-Fi access point that supports IPv6, and download the prebuilt CHIP Tool package.
 
 .. rst-class:: numbered-step
 
@@ -537,6 +589,14 @@ To commission the device to the Matter network complete the following steps:
       :class: highlight
 
       chip-tool pairing ble-thread |node_id| hex:*<thread dataset>* 20202021 3840
+
+   When you commission Matter over Wi-Fi on the nRF7120 DK, you do not need a Thread dataset.
+   Use the following command instead of ``ble-thread``, replacing *<ssid>* and *<password>* with the credentials of your Wi-Fi network:
+
+   .. parsed-literal::
+      :class: highlight
+
+      chip-tool pairing ble-wifi |node_id| *<ssid>* *<password>* 20202021 3840
 
 .. rst-class:: numbered-step
 

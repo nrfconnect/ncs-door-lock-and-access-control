@@ -11,14 +11,14 @@ manifest:
     - name: nrf
       remote: ncs
       repo-path: sdk-nrf
-      revision: v3.5.0-preview4
+      revision: v3.5.0-preview6
       import:
         name-blocklist:
           - matter
     - name: ncs-matter
       remote: ncs
       repo-path: ncs-matter
-      revision: v1.0.99-preview-nrf7120
+      revision: v1.0.99-preview2-nrf7120
       import: true
     - name: ncs-door-lock-app-extensions
       remote: ncs
