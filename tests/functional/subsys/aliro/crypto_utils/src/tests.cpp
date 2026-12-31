@@ -160,14 +160,14 @@ ZTEST(crypto_utils_tests, test_PreserveKey_IsKeyAvailable)
 	psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_DERIVE | PSA_KEY_USAGE_COPY);
 
 	Aliro::CryptoTypes::KeyId keyId{ 0 };
-	std::array<uint8_t, Aliro::CryptoTypes::kEccP256KeyPrivateKeyLength> sharedKey{};
-	GenerateRandom(sharedKey);
+	std::array<uint8_t, Aliro::CryptoTypes::kEccP256KeyPrivateKeyLength> derivationKey{};
+	GenerateRandom(derivationKey);
 
 	auto ec = DoorLock::CryptoUtils::IsKeyAvailable(keyId);
 	zassert_not_equal(ec, ALIRO_NO_ERROR, "Expected invalid key");
 
-	psa_status_t status = psa_import_key(&attributes, sharedKey.data(), sharedKey.size(), &keyId);
-	zassert_equal(status, PSA_SUCCESS, "Cannot import shared key");
+	psa_status_t status = psa_import_key(&attributes, derivationKey.data(), derivationKey.size(), &keyId);
+	zassert_equal(status, PSA_SUCCESS, "Cannot import derivation key");
 	zassert_not_equal(keyId, 0, "Key ID is not set");
 
 	ec = DoorLock::CryptoUtils::IsKeyAvailable(keyId);
@@ -183,7 +183,7 @@ ZTEST(crypto_utils_tests, test_PreserveKey_IsKeyAvailable)
 	zassert_equal(ec, ALIRO_NO_ERROR, "Expected valid key");
 
 	ec = DoorLock::CryptoUtils::DestroyKey(keyId);
-	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy shared key");
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy derivation key");
 
 	ec = DoorLock::CryptoUtils::IsKeyAvailable(persistentKeyId);
 	zassert_equal(ec, ALIRO_NO_ERROR, "Expected valid key");
@@ -192,7 +192,7 @@ ZTEST(crypto_utils_tests, test_PreserveKey_IsKeyAvailable)
 	zassert_not_equal(ec, ALIRO_NO_ERROR, "Expected invalid key");
 
 	ec = DoorLock::CryptoUtils::DestroyKey(persistentKeyId);
-	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy shared key");
+	zassert_equal(ec, ALIRO_NO_ERROR, "Cannot destroy derivation key");
 }
 
 ZTEST(crypto_utils_tests, test_DestroyKey)
