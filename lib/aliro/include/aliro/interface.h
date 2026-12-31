@@ -312,8 +312,7 @@ using CertificateTimestamps = ValidityPeriod;
  *
  * @return ALIRO_NO_ERROR on success, error code otherwise.
  */
-AliroError Validate(const ConstData &certificate, CryptoTypes::PublicKey &publicKey,
-		    CertificateTimestamps &timestamps);
+AliroError Validate(const ConstData &certificate, CryptoTypes::PublicKey &publicKey, CertificateTimestamps &timestamps);
 
 } // namespace CredentialIssuerCertificate
 
@@ -447,7 +446,7 @@ AliroError GenerateRandom(uint8_t *buffer, size_t bufferLength);
 AliroError GenerateEphemeralKeyPair(CryptoTypes::KeyId &keyId, CryptoTypes::PublicKey &ephemeralPubKey);
 
 /**
- * @brief Import a shared key.
+ * @brief Import a key derivation key.
  *
  * @param key input buffer with the key.
  * @param keyLength length of the key in bytes.
@@ -455,10 +454,10 @@ AliroError GenerateEphemeralKeyPair(CryptoTypes::KeyId &keyId, CryptoTypes::Publ
  *
  * @return ALIRO_NO_ERROR on success, error status otherwise.
  */
-AliroError ImportSharedKey(const uint8_t *key, size_t keyLength, CryptoTypes::KeyId &keyId);
+AliroError ImportDerivationKey(const uint8_t *key, size_t keyLength, CryptoTypes::KeyId &keyId);
 
 /**
- * @brief Import a symmetric key.
+ * @brief Import an encryption key.
  *
  * @param key input buffer with the key.
  * @param keyLength length of the key in bytes.
@@ -466,7 +465,7 @@ AliroError ImportSharedKey(const uint8_t *key, size_t keyLength, CryptoTypes::Ke
  *
  * @return ALIRO_NO_ERROR on success, error status otherwise.
  */
-AliroError ImportSymmetricKey(const uint8_t *key, size_t keyLength, CryptoTypes::KeyId &keyId);
+AliroError ImportEncryptionKey(const uint8_t *key, size_t keyLength, CryptoTypes::KeyId &keyId);
 
 /**
  * @brief Destroy an key by ID.
@@ -515,50 +514,103 @@ AliroError RawKeyAgreement(CryptoTypes::KeyId keyId, const CryptoTypes::PublicKe
 			   CryptoTypes::SharedSecret &sharedSecret);
 
 /**
- * @brief Derive a shared key.
- *
- * @param keyId input identifier of the key to use for derivation.
- * @param info input additional info for the derivation.
- * @param infoLength input size of the info.
- * @param salt input salt for the derivation.
- * @param saltLength input size of the salt.
- * @param outputKeyId output identifier of the derived key.
- *
- * @return ALIRO_NO_ERROR on success, error status otherwise.
+ * @brief Type of a single key derivation output.
  */
-AliroError DeriveSharedKey(CryptoTypes::KeyId keyId, const uint8_t *info, size_t infoLength, const uint8_t *salt,
-			   size_t saltLength, CryptoTypes::KeyId &outputKeyId);
+enum class DerivedKeyType : uint8_t {
+	/** @brief The output bytes are discarded. */
+	Skip,
+	/**
+	 * @brief An encryption key, used for authenticated encryption and decryption.
+	 *
+	 * The key has the same attributes as one created with ImportEncryptionKey(), for example
+	 * ExpeditedSKReader, ExpeditedSKDevice or CryptogramSK.
+	 */
+	Encryption,
+	/**
+	 * @brief A key derivation key, used as input_key_material of a further key derivation.
+	 *
+	 * The key has the same attributes as one created with ImportDerivationKey(), for example Kdh,
+	 * Kpersistent, StepUpSK or BleSK.
+	 */
+	Derivation,
+	/** @brief The output bytes are written in plaintext to a caller-provided buffer. */
+	Raw,
+};
 
 /**
- * @brief Derive a symmetric key.
+ * @brief Description of a single key derivation output.
  *
- * @param keyId input identifier of the key to use for derivation.
- * @param info input additional info for the derivation.
- * @param infoLength input size of the info.
- * @param salt input salt for the derivation.
- * @param saltLength input size of the salt.
- * @param outputKeyId output identifier of the derived key.
- *
- * @return ALIRO_NO_ERROR on success, error status otherwise.
+ * Each output takes the next mLength bytes of the derivation output stream. Use the factory functions
+ * to create outputs.
  */
-AliroError DeriveSymmetricKey(CryptoTypes::KeyId keyId, const uint8_t *info, size_t infoLength, const uint8_t *salt,
-			      size_t saltLength, CryptoTypes::KeyId &outputKeyId);
+struct DerivedKeyOutput {
+	/** @brief Type of the output. */
+	DerivedKeyType mType{ DerivedKeyType::Skip };
+	/** @brief Number of output stream bytes the output takes. */
+	size_t mLength{};
+	/** @brief Destination for the identifier of an Encryption or Derivation key. */
+	CryptoTypes::KeyId *mKeyId{};
+	/** @brief Destination for the bytes of a Raw output. */
+	uint8_t *mBuffer{};
+
+	/**
+	 * @brief Create an output that discards @p length bytes.
+	 */
+	static constexpr DerivedKeyOutput Skip(size_t length)
+	{
+		return { DerivedKeyType::Skip, length, nullptr, nullptr };
+	}
+
+	/**
+	 * @brief Create an output that becomes an encryption key of CryptoTypes::kSymmetricKeyLength bytes.
+	 */
+	static constexpr DerivedKeyOutput Encryption(CryptoTypes::KeyId &keyId)
+	{
+		return { DerivedKeyType::Encryption, CryptoTypes::kSymmetricKeyLength, &keyId, nullptr };
+	}
+
+	/**
+	 * @brief Create an output that becomes a key derivation key of CryptoTypes::kSymmetricKeyLength bytes.
+	 */
+	static constexpr DerivedKeyOutput Derivation(CryptoTypes::KeyId &keyId)
+	{
+		return { DerivedKeyType::Derivation, CryptoTypes::kSymmetricKeyLength, &keyId, nullptr };
+	}
+
+	/**
+	 * @brief Create an output that writes @p length plaintext bytes to @p buffer.
+	 */
+	static constexpr DerivedKeyOutput Raw(uint8_t *buffer, size_t length)
+	{
+		return { DerivedKeyType::Raw, length, nullptr, buffer };
+	}
+};
 
 /**
- * @brief Derive a key raw.
+ * @brief Derive keys with HKDF-SHA256.
  *
- * @param keyId input identifier of the key to use for derivation.
+ * Runs a single HKDF-SHA256 (RFC 5869) derivation and splits its output keying material into
+ * @p outputs. Each output takes the next mLength bytes of the output keying material, in the order
+ * given, so the total derived length is the sum of all mLength values.
+ *
+ * Encryption and Derivation outputs are created as keys inside the crypto backend, so their key material
+ * is never exposed to the caller. Raw outputs are written in plaintext to their buffers, and Skip
+ * outputs are discarded.
+ *
+ * On failure, all keys created by this call are destroyed and all Raw output buffers are cleared.
+ *
+ * @param keyId input identifier of the key to use as the input keying material.
  * @param info input additional info for the derivation.
  * @param infoLength input size of the info.
  * @param salt input salt for the derivation.
  * @param saltLength input size of the salt.
- * @param outputKey output buffer for the derived key.
- * @param outputKeyLength input size of the output key.
+ * @param outputs input/output array of outputs to produce.
+ * @param outputsCount input number of entries in @p outputs.
  *
  * @return ALIRO_NO_ERROR on success, error status otherwise.
  */
-AliroError DeriveRawKey(CryptoTypes::KeyId keyId, const uint8_t *info, size_t infoLength, const uint8_t *salt,
-			size_t saltLength, uint8_t *outputKey, size_t outputKeyLength);
+AliroError DeriveKeys(CryptoTypes::KeyId keyId, const uint8_t *info, size_t infoLength, const uint8_t *salt,
+		      size_t saltLength, DerivedKeyOutput *outputs, size_t outputsCount);
 
 /**
  * @brief Authenticated encryption with additional data.
